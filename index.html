@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="互動費納奇鏡">
+    <meta name="mobile-web-app-capable" content="yes">
+
+    <title>互動費納奇鏡 - iPad 專業操作版</title>
+    <style>
+        :root {
+            --bg-color: #000000;      
+            --btn-color: #FFFF00;     
+            --btn-text: #000000;      
+            --text-color: #FFFFFF;    
+            --accent-color: #FFFF00;  
+        }
+
+        body {
+            font-family: "Microsoft JhengHei", "PingFang HK", sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            text-align: center;
+            margin: 0;
+            padding: 0;
+            overscroll-behavior-y: none;
+            /* 針對全螢幕模式，稍微增加頂部空間避開視訊鏡頭或動態島 */
+            padding-top: 110px; 
+            /* 防止文字被選取反白 */
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .controls {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 95px; /* 稍微加高以適應全螢幕狀態列 */
+            background: rgba(34, 34, 34, 0.95); 
+            display: flex;
+            justify-content: space-between; 
+            align-items: flex-end; /* 讓按鈕靠下對齊 */
+            padding: 0 15px 10px 15px;
+            box-sizing: border-box;
+            border-bottom: 3px solid #444;
+            z-index: 1000;
+            /* 支援 iOS 安全區域，避免被瀏海遮擋 */
+            padding-top: env(safe-area-inset-top);
+        }
+
+        button {
+            flex: 1; 
+            max-width: 30%; 
+            height: 70px;
+            margin: 0 5px;
+            font-size: 20px;   
+            font-weight: 900;  
+            border-radius: 12px;
+            border: 4px solid #FFFFFF; 
+            cursor: pointer;
+            background-color: var(--btn-color);
+            color: var(--btn-text);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.5);
+            white-space: nowrap; 
+        }
+
+        button:active {
+            transform: scale(0.95);
+        }
+
+        /* 換圖案按鈕 (最左) */
+        #switchBtn {
+            background-color: var(--btn-color);
+        }
+
+        /* 放大鏡按鈕 (中間) */
+        #magBtn {
+            background-color: #FF3B30; 
+            color: #FFFFFF; 
+        }
+        #magBtn.active {
+            background-color: #990000; 
+            box-shadow: 0 0 20px rgba(255, 59, 48, 0.6);
+        }
+
+        /* 動畫模式按鈕 (最右) */
+        #strobeBtn {
+            background-color: #FF9500; 
+        }
+        #strobeBtn.active {
+            background-color: #39FF14; 
+            color: black;
+            box-shadow: 0 0 20px rgba(57, 255, 20, 0.6);
+        }
+
+        .canvas-container {
+            position: relative;
+            width: 80vmin; 
+            height: 80vmin;
+            max-width: 650px; 
+            max-height: 650px;
+            margin: 20px auto;
+            border-radius: 50%;
+            border: 8px solid var(--accent-color);
+            background-color: #111;
+            overflow: hidden;
+            touch-action: none;
+            cursor: grab;
+            box-shadow: 0 0 40px rgba(255, 255, 0, 0.3);
+        }
+        
+        #phenakistoscope {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            border-radius: 50%;
+            -webkit-user-drag: none;
+        }
+
+        .magnifier {
+            position: absolute;
+            border: 5px solid #FFFFFF; 
+            border-radius: 50%;
+            width: 220px; 
+            height: 220px;
+            display: none;
+            pointer-events: none; 
+            box-shadow: 0 0 50px rgba(255, 255, 255, 0.8);
+            background-repeat: no-repeat;
+            background-color: #000;
+            z-index: 10;
+        }
+
+        .instructions {
+            margin: 20px auto;
+            color: var(--text-color);
+            font-size: 18px; 
+            line-height: 1.6;
+            background: #222;
+            display: block;
+            width: 90%;
+            max-width: 600px;
+            padding: 15px;
+            border-radius: 15px;
+            border: 1px solid #444;
+            text-align: left;
+        }
+
+        .highlight {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="controls">
+        <button id="switchBtn">🔄 換圖案</button>
+        <button id="magBtn">🔍 放大鏡</button>
+        <button id="strobeBtn">🎬 動畫: 關</button>
+    </div>
+
+    <div class="canvas-container" id="container">
+        <img id="phenakistoscope" src="" alt="費納奇鏡圖案">
+        <div class="magnifier" id="magnifier"></div>
+    </div>
+
+    <div class="instructions">
+        <p>🟡 <span class="highlight">動畫模式：</span> 開啟後快速轉動以觀察動畫。<br>
+        🟡 <span class="highlight">手動控制：</span> 手指按住圓盤畫圈可控制速度。<br>
+        🟡 <span class="highlight">聽聽描述：</span> 輕點一下圓盤可播放語音。</p>
+    </div>
+
+    <script>
+        const discs = [
+            { url: "images/1.jpg", desc: "第一款圖案。請觀察邊緣的變化。" },
+            { url: "images/2.jpg", desc: "第二款圖案。動作正在旋轉。" },
+            { url: "images/3.jpg", desc: "第三款圖案。" },
+            { url: "images/4.jpg", desc: "第四款圖案。" },
+            { url: "images/5.jpg", desc: "第五款圖案。" },
+            { url: "images/6.jpg", desc: "第六款圖案。" }
+        ];
+
+        const totalFrames = 12; 
+        const anglePerFrame = 360 / totalFrames; 
+        
+        const imgElement = document.getElementById('phenakistoscope');
+        const switchBtn = document.getElementById('switchBtn');
+        const magBtn = document.getElementById('magBtn');
+        const strobeBtn = document.getElementById('strobeBtn');
+        const container = document.getElementById('container');
+        const magnifier = document.getElementById('magnifier');
+
+        let currentIndex = 0;
+        let isMagnifying = false;
+        let isAnimationMode = false; 
+        let zoomLevel = 2.8; 
+
+        let currentAngle = 0;
+        let isDragging = false;
+        let lastAngle = 0;
+        let hasMoved = false; 
+        
+        let autoRotateSpeed = 0.3; 
+        let isAutoRotating = true;
+
+        function loadImage(index) {
+            imgElement.src = discs[index].url;
+            magnifier.style.backgroundImage = `url('${discs[index].url}')`;
+            currentAngle = 0;
+            updateVisuals();
+            window.speechSynthesis.cancel(); 
+        }
+
+        function updateVisuals() {
+            if (isAnimationMode) {
+                let displayAngle = Math.floor(currentAngle / anglePerFrame) * anglePerFrame;
+                imgElement.style.transform = `rotate(${displayAngle}deg)`;
+            } else {
+                imgElement.style.transform = `rotate(${currentAngle}deg)`;
+            }
+        }
+
+        function animate() {
+            if (isAutoRotating && !isDragging) {
+                currentAngle += autoRotateSpeed;
+                updateVisuals();
+            }
+            requestAnimationFrame(animate);
+        }
+
+        function getAngle(e) {
+            const rect = container.getBoundingClientRect();
+            const centerX = rect.left + rect.width / 2;
+            const centerY = rect.top + rect.height / 2;
+            const clientX = e.clientX || (e.touches && e.touches[0].clientX);
+            const clientY = e.clientY || (e.touches && e.touches[0].clientY);
+            return Math.atan2(clientY - centerY, clientX - centerX) * 180 / Math.PI;
+        }
+
+        container.addEventListener('pointerdown', (e) => {
+            isDragging = true;
+            isAutoRotating = false; 
+            hasMoved = false;
+            lastAngle = getAngle(e);
+            container.setPointerCapture(e.pointerId); 
+        });
+
+        container.addEventListener('pointermove', (e) => {
+            const rect = container.getBoundingClientRect();
+
+            if (isMagnifying) {
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+
+                if (x >= 0 && x <= rect.width && y >= 0 && y <= rect.height) {
+                    magnifier.style.display = "block";
+                    const magWidth = magnifier.offsetWidth / 2;
+                    const magHeight = magnifier.offsetHeight / 2;
+                    magnifier.style.left = (x - magWidth) + "px";
+                    magnifier.style.top = (y - magHeight) + "px";
+
+                    magnifier.style.backgroundSize = (rect.width * zoomLevel) + "px " + (rect.height * zoomLevel) + "px";
+                    magnifier.style.backgroundPosition = `${-(x * zoomLevel - magWidth)}px ${-(y * zoomLevel - magHeight)}px`;
+                } else {
+                    magnifier.style.display = "none";
+                }
+            }
+
+            if (!isDragging) return;
+            hasMoved = true; 
+            let currentPointerAngle = getAngle(e);
+            let delta = currentPointerAngle - lastAngle;
+            if (delta > 180) delta -= 360;
+            if (delta < -180) delta += 360;
+            currentAngle += delta * 0.8; 
+            updateVisuals();
+            lastAngle = currentPointerAngle; 
+        });
+
+        const stopDrag = (e) => {
+            if (!isDragging) return;
+            isDragging = false;
+            isAutoRotating = true; 
+            container.releasePointerCapture(e.pointerId);
+            if (!hasMoved) speakDescription();
+        };
+
+        container.addEventListener('pointerup', stopDrag);
+        container.addEventListener('pointercancel', stopDrag);
+
+        function speakDescription() {
+            window.speechSynthesis.cancel();
+            const text = discs[currentIndex].desc;
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'zh-HK';
+            utterance.rate = 0.8; 
+            window.speechSynthesis.speak(utterance);
+        }
+
+        switchBtn.addEventListener('click', () => {
+            currentIndex = (currentIndex + 1) % discs.length; 
+            loadImage(currentIndex);
+        });
+
+        magBtn.addEventListener('click', () => {
+            isMagnifying = !isMagnifying;
+            if (isMagnifying) {
+                magBtn.innerText = "✖ 關閉";
+                magBtn.classList.add('active');
+            } else {
+                magBtn.innerText = "🔍 放大鏡";
+                magBtn.classList.remove('active');
+                magnifier.style.display = "none";
+            }
+        });
+
+        strobeBtn.addEventListener('click', () => {
+            isAnimationMode = !isAnimationMode;
+            if (isAnimationMode) {
+                strobeBtn.innerText = "🎬 動畫: 開";
+                strobeBtn.classList.add('active');
+                autoRotateSpeed = 4.5; 
+            } else {
+                strobeBtn.innerText = "🎬 動畫: 關";
+                strobeBtn.classList.remove('active');
+                autoRotateSpeed = 0.3; 
+            }
+        });
+
+        loadImage(0);
+        animate(); 
+    </script>
+</body>
+</html>
