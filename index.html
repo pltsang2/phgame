@@ -27,37 +27,40 @@
             margin: 0;
             padding: 0;
             overscroll-behavior-y: none;
-            /* 針對全螢幕模式，稍微增加頂部空間避開視訊鏡頭或動態島 */
             padding-top: 110px; 
-            /* 防止文字被選取反白 */
             -webkit-user-select: none;
             user-select: none;
         }
 
+        /* 頂部控制欄 */
         .controls {
             position: fixed;
             top: 0;
             left: 0;
             width: 100%;
-            height: 95px; /* 稍微加高以適應全螢幕狀態列 */
+            height: 95px; 
             background: rgba(34, 34, 34, 0.95); 
             display: flex;
             justify-content: space-between; 
-            align-items: flex-end; /* 讓按鈕靠下對齊 */
+            align-items: flex-end; 
             padding: 0 15px 10px 15px;
             box-sizing: border-box;
             border-bottom: 3px solid #444;
             z-index: 1000;
-            /* 支援 iOS 安全區域，避免被瀏海遮擋 */
             padding-top: env(safe-area-inset-top);
         }
 
-        button {
+        /* 隱藏原生檔案上傳控制 */
+        #fileInput {
+            display: none;
+        }
+
+        button, .custom-file-upload {
             flex: 1; 
-            max-width: 30%; 
+            max-width: 23%; /* 四個按鈕平均分配空間 */
             height: 70px;
             margin: 0 5px;
-            font-size: 20px;   
+            font-size: 18px;   
             font-weight: 900;  
             border-radius: 12px;
             border: 4px solid #FFFFFF; 
@@ -71,16 +74,14 @@
             white-space: nowrap; 
         }
 
-        button:active {
+        button:active, .custom-file-upload:active {
             transform: scale(0.95);
         }
 
-        /* 換圖案按鈕 (最左) */
-        #switchBtn {
-            background-color: var(--btn-color);
-        }
+        /* 換圖按鈕 */
+        #switchBtn { background-color: var(--btn-color); }
 
-        /* 放大鏡按鈕 (中間) */
+        /* 放大鏡按鈕 */
         #magBtn {
             background-color: #FF3B30; 
             color: #FFFFFF; 
@@ -90,14 +91,20 @@
             box-shadow: 0 0 20px rgba(255, 59, 48, 0.6);
         }
 
-        /* 動畫模式按鈕 (最右) */
+        /* 動畫模式按鈕 */
         #strobeBtn {
             background-color: #FF9500; 
         }
         #strobeBtn.active {
-            background-color: #39FF14; 
+            background-color: #FFFFFF; 
             color: black;
-            box-shadow: 0 0 20px rgba(57, 255, 20, 0.6);
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.6);
+        }
+
+        /* 上傳作品按鈕 (最右，醒目設計) */
+        #uploadBtn { 
+            background-color: #39FF14; /* 螢光綠 */
+            color: black;
         }
 
         .canvas-container {
@@ -162,9 +169,14 @@
 <body>
 
     <div class="controls">
-        <button id="switchBtn">🔄 換圖案</button>
+        <button id="switchBtn">🔄 換圖</button>
         <button id="magBtn">🔍 放大鏡</button>
         <button id="strobeBtn">🎬 動畫: 關</button>
+        
+        <label for="fileInput" class="custom-file-upload" id="uploadBtn">
+            📤 上傳我的
+        </label>
+        <input type="file" id="fileInput" accept="image/*">
     </div>
 
     <div class="canvas-container" id="container">
@@ -173,19 +185,19 @@
     </div>
 
     <div class="instructions">
-        <p>🟡 <span class="highlight">動畫模式：</span> 開啟後快速轉動以觀察動畫。<br>
-        🟡 <span class="highlight">手動控制：</span> 手指按住圓盤畫圈可控制速度。<br>
-        🟡 <span class="highlight">聽聽描述：</span> 輕點一下圓盤可播放語音。</p>
+        <p>🔴 <span class="highlight">學生上傳：</span> 點擊「📤 上傳我的」拍攝你的畫作。拍攝時請將圓面<span class="highlight">置中填滿畫面</span>，不要拍斜。</p>
+        <p>🟡 <span class="highlight">手動控制：</span> 手指按住圓盤畫圈可控制速度與方向。<br>
+        🟡 <span class="highlight">智慧剪裁：</span> 程式會自動將你的畫作裁切成完美的圓形並去掉背景。</p>
     </div>
 
     <script>
         const discs = [
-            { url: "images/1.jpg", desc: "第一款圖案。請觀察邊緣的變化。" },
-            { url: "images/2.jpg", desc: "第二款圖案。動作正在旋轉。" },
-            { url: "images/3.jpg", desc: "第三款圖案。" },
-            { url: "images/4.jpg", desc: "第四款圖案。" },
-            { url: "images/5.jpg", desc: "第五款圖案。" },
-            { url: "images/6.jpg", desc: "第六款圖案。" }
+            { url: "images/1.jpg", desc: "第一款古董圖案。請觀察邊緣的變化。" },
+            { url: "images/2.jpg", desc: "第二款古董圖案。動作正在旋轉。" },
+            { url: "images/3.jpg", desc: "第三款古董圖案。" },
+            { url: "images/4.jpg", desc: "第4款古董圖案。" },
+            { url: "images/5.jpg", desc: "第5款古董圖案。" },
+            { url: "images/6.jpg", desc: "第6款古董圖案。" }
         ];
 
         const totalFrames = 12; 
@@ -193,10 +205,15 @@
         
         const imgElement = document.getElementById('phenakistoscope');
         const switchBtn = document.getElementById('switchBtn');
+        const fileInput = document.getElementById('fileInput');
         const magBtn = document.getElementById('magBtn');
         const strobeBtn = document.getElementById('strobeBtn');
         const container = document.getElementById('container');
         const magnifier = document.getElementById('magnifier');
+
+        const processingCanvas = document.createElement('canvas');
+        const ctx = processingCanvas.getContext('2d');
+        const processedImageSize = 800; 
 
         let currentIndex = 0;
         let isMagnifying = false;
@@ -210,14 +227,76 @@
         
         let autoRotateSpeed = 0.3; 
         let isAutoRotating = true;
+        let userDescription = ""; 
 
-        function loadImage(index) {
-            imgElement.src = discs[index].url;
-            magnifier.style.backgroundImage = `url('${discs[index].url}')`;
+        function loadImage(indexOrSrc, isCustom = false) {
+            let src, desc;
+            if (isCustom) {
+                src = indexOrSrc;
+                desc = "這是你拍攝並上傳的費納奇鏡設計作品。正在模擬視覺暫留轉動效果。";
+            } else {
+                src = discs[indexOrSrc].url;
+                desc = discs[indexOrSrc].desc;
+            }
+
+            imgElement.src = src;
+            magnifier.style.backgroundImage = `url('${src}')`;
             currentAngle = 0;
             updateVisuals();
             window.speechSynthesis.cancel(); 
+            userDescription = desc;
         }
+
+        fileInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            if (isMagnifying) magBtn.click();
+
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                const img = new Image();
+                img.onload = function() {
+                    processingCanvas.width = processedImageSize;
+                    processingCanvas.height = processedImageSize;
+                    ctx.clearRect(0, 0, processedImageSize, processedImageSize);
+
+                    const inputWidth = img.width;
+                    const inputHeight = img.height;
+                    let inputSize, offsetX, offsetY;
+
+                    if (inputWidth > inputHeight) {
+                        inputSize = inputHeight;
+                        offsetX = (inputWidth - inputHeight) / 2;
+                        offsetY = 0;
+                    } else {
+                        inputSize = inputWidth;
+                        offsetX = 0;
+                        offsetY = (inputHeight - inputWidth) / 2;
+                    }
+
+                    ctx.save(); 
+                    ctx.beginPath();
+                    ctx.arc(processedImageSize/2, processedImageSize/2, processedImageSize/2, 0, Math.PI * 2);
+                    ctx.closePath();
+                    ctx.clip(); 
+
+                    ctx.drawImage(img, offsetX, offsetY, inputSize, inputSize, 0, 0, processedImageSize, processedImageSize);
+
+                    ctx.restore(); 
+
+                    const customImageSrc = processingCanvas.toDataURL('image/png');
+                    
+                    loadImage(customImageSrc, true);
+                    
+                    if(!isAnimationMode) {
+                        setTimeout(()=>alert("上傳成功！現在請開啟「🎬 動畫模式」並用手指旋轉圓盤觀察你的作品！"), 500);
+                    }
+                };
+                img.src = event.target.result;
+            };
+            reader.readAsDataURL(file);
+        });
 
         function updateVisuals() {
             if (isAnimationMode) {
@@ -298,14 +377,14 @@
 
         function speakDescription() {
             window.speechSynthesis.cancel();
-            const text = discs[currentIndex].desc;
-            const utterance = new SpeechSynthesisUtterance(text);
+            const utterance = new SpeechSynthesisUtterance(userDescription);
             utterance.lang = 'zh-HK';
             utterance.rate = 0.8; 
             window.speechSynthesis.speak(utterance);
         }
 
         switchBtn.addEventListener('click', () => {
+            fileInput.value = ""; 
             currentIndex = (currentIndex + 1) % discs.length; 
             loadImage(currentIndex);
         });
